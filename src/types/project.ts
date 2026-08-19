@@ -9,11 +9,15 @@ export interface Project {
   updated: string;
   topics: string[];
   githubUrl: string;
+  /** True when the GitHub repo is private — UI should badge it instead of linking out. */
+  isPrivate?: boolean;
   liveUrl?: string;
   demoUrl?: string;
   documentationUrl?: string;
   color: string;
   category: string;
+  /** Highlighted at the top of the projects section. */
+  featured?: boolean;
   status: 'completed' | 'in-progress' | 'planning';
   images: ProjectImage[];
   techStack: Technology[];

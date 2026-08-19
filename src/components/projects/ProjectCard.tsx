@@ -1,17 +1,14 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useSpring, animated } from '@react-spring/web';
-import { 
-  Github, 
-  ExternalLink, 
-  Star, 
-  GitFork, 
-  Calendar, 
+import React, { useRef, useState } from 'react';
+import { motion, useMotionValue, useTransform, useSpring, AnimatePresence } from 'framer-motion';
+import {
+  Github,
+  ExternalLink,
+  Star,
+  GitFork,
+  Calendar,
   Eye,
-  Play,
-  Code,
-  Zap,
-  Clock
+  Lock,
+  Clock,
 } from 'lucide-react';
 import { Project } from '../../types/project';
 
@@ -22,290 +19,203 @@ interface ProjectCardProps {
   delay?: number;
 }
 
-const ProjectCard: React.FC<ProjectCardProps> = ({ 
-  project, 
-  index, 
-  onOpenModal, 
-  delay = 0 
-}) => {
-  const [isHovered, setIsHovered] = useState(false);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+const statusLabel: Record<Project['status'], string> = {
+  completed: 'Concluído',
+  'in-progress': 'Em Desenvolvimento',
+  planning: 'Planejamento',
+};
 
-  const [springs, api] = useSpring(() => ({
-    transform: 'perspective(600px) rotateX(0deg) rotateY(0deg) scale(1)',
-    boxShadow: '0 10px 30px rgba(0,0,0,0.1)',
-    config: { mass: 1, tension: 170, friction: 26 }
-  }));
+const statusDot: Record<Project['status'], string> = {
+  completed: 'bg-emerald-500',
+  'in-progress': 'bg-p5-red-bright',
+  planning: 'bg-cyan-400',
+};
+
+const ProjectCard: React.FC<ProjectCardProps> = ({ project, index, onOpenModal, delay = 0 }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [isHovered, setIsHovered] = useState(false);
+
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [8, -8]), { stiffness: 220, damping: 20 });
+  const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-8, 8]), { stiffness: 220, damping: 20 });
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isHovered) return;
-    
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-    
-    const rotateX = (y - centerY) / 10;
-    const rotateY = (centerX - x) / 10;
-    
-    setMousePosition({ x, y });
-    
-    api.start({
-      transform: `perspective(600px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`,
-      boxShadow: '0 25px 50px rgba(0,0,0,0.25)'
-    });
+    const rect = ref.current?.getBoundingClientRect();
+    if (!rect) return;
+    mx.set((e.clientX - rect.left) / rect.width - 0.5);
+    my.set((e.clientY - rect.top) / rect.height - 0.5);
   };
 
-  const handleMouseEnter = () => {
-    setIsHovered(true);
-  };
-
-  const handleMouseLeave = () => {
+  const handleLeave = () => {
     setIsHovered(false);
-    api.start({
-      transform: 'perspective(600px) rotateX(0deg) rotateY(0deg) scale(1)',
-      boxShadow: '0 10px 30px rgba(0,0,0,0.1)'
-    });
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'completed': return 'bg-green-500';
-      case 'in-progress': return 'bg-yellow-500';
-      case 'planning': return 'bg-blue-500';
-      default: return 'bg-gray-500';
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'completed': return 'Concluído';
-      case 'in-progress': return 'Em Desenvolvimento';
-      case 'planning': return 'Planejamento';
-      default: return 'Desconhecido';
-    }
+    mx.set(0);
+    my.set(0);
   };
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 50, scale: 0.9 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ 
-        duration: 0.6, 
-        delay: delay + index * 0.1,
-        type: "spring",
-        stiffness: 100
-      }}
-      whileHover={{ scale: 1.02 }}
+      initial={{ opacity: 0, y: 40 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: delay + index * 0.08 }}
       className="group relative cursor-pointer"
+      style={{ perspective: 1000 }}
+      onClick={() => onOpenModal(project)}
     >
-      <animated.div
-        style={springs}
+      <motion.div
+        ref={ref}
+        style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
         onMouseMove={handleMouseMove}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        onClick={() => onOpenModal(project)}
-        className="relative bg-gray-800/60 backdrop-blur-sm rounded-xl border border-gray-700/50 overflow-hidden"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={handleLeave}
+        className="relative bg-p5-panel border border-white/10 p-px"
       >
-        <div className={`h-2 w-full bg-gradient-to-r ${project.color} relative overflow-hidden`}>
-          <motion.div
-            className="absolute inset-0 bg-white/20"
-            animate={{
-              x: isHovered ? ['-100%', '100%'] : '-100%'
-            }}
-            transition={{
-              duration: 0.8,
-              ease: "easeInOut"
-            }}
-          />
-        </div>
-        <div className="p-6">
-          <div className="flex justify-between items-start mb-4">
-            <div className="flex items-center space-x-3">
-              <h3 className="text-xl font-bold text-white group-hover:text-blue-400 transition-colors">
-                {project.name}
-              </h3>
-              <div className="flex items-center space-x-1">
-                <div className={`w-2 h-2 rounded-full ${getStatusColor(project.status)}`} />
-                <span className="text-xs text-gray-400">{getStatusText(project.status)}</span>
-              </div>
-            </div>
-            <div className="flex items-center space-x-2">
-              {project.stars > 0 && (
-                <motion.div 
-                  className="flex items-center text-yellow-400"
-                  whileHover={{ scale: 1.1 }}
-                >
-                  <Star className="w-4 h-4 mr-1" />
-                  <span className="text-sm font-medium">{project.stars}</span>
-                </motion.div>
-              )}
-              {project.forks > 0 && (
-                <motion.div 
-                  className="flex items-center text-gray-400"
-                  whileHover={{ scale: 1.1 }}
-                >
-                  <GitFork className="w-4 h-4 mr-1" />
-                  <span className="text-sm">{project.forks}</span>
-                </motion.div>
-              )}
-            </div>
-          </div>
-          <div className="mb-3">
-            <span className="inline-flex items-center px-3 py-1 bg-gray-700/50 text-gray-300 rounded-full text-sm font-medium border border-gray-600/30">
-              <Code className="w-3 h-3 mr-1" />
-              {project.category}
-            </span>
-          </div>
-          <p className="text-gray-300 mb-4 leading-relaxed line-clamp-3">
-            {project.description}
-          </p>
-          <div className="flex flex-wrap gap-2 mb-4">
-            {project.techStack.slice(0, 4).map((tech, idx) => (
-              <motion.span
-                key={tech.name}
-                className="px-2 py-1 bg-gray-700/70 text-gray-300 rounded text-xs font-medium border border-gray-600/30"
-                whileHover={{ scale: 1.05, backgroundColor: tech.color + '20' }}
-                style={{ borderColor: tech.color + '40' }}
-              >
-                <span className="mr-1">{tech.icon}</span>
-                {tech.name}
-              </motion.span>
-            ))}
-            {project.techStack.length > 4 && (
-              <span className="px-2 py-1 bg-gray-600/50 text-gray-400 rounded text-xs">
-                +{project.techStack.length - 4} mais
-              </span>
-            )}
-          </div>
-          <div className="mb-4">
-            <div className="flex items-center text-gray-400 text-sm mb-2">
-              <Zap className="w-3 h-3 mr-1" />
-              <span className="font-medium">Features principais:</span>
-            </div>
-            <ul className="text-gray-300 text-sm space-y-1">
-              {project.features.slice(0, 2).map((feature, idx) => (
-                <li key={idx} className="flex items-start">
-                  <span className="w-1 h-1 bg-blue-400 rounded-full mt-2 mr-2 flex-shrink-0" />
-                  {feature}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="flex justify-between items-center pt-4 border-t border-gray-700/50">
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center text-gray-400 text-sm">
-                <div className={`w-3 h-3 rounded-full mr-2 ${
-                  project.language === 'TypeScript' ? 'bg-blue-500' :
-                  project.language === 'JavaScript' ? 'bg-yellow-500' :
-                  project.language === 'C#' ? 'bg-purple-500' :
-                  'bg-gray-500'
-                }`} />
-                <span className="font-medium">{project.language}</span>
-              </div>
-              
-              <div className="flex items-center text-gray-500 text-xs">
-                <Clock className="w-3 h-3 mr-1" />
-                <span>{project.timeline}</span>
-              </div>
-            </div>
-            <div className="flex items-center space-x-2">
-              <motion.button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  window.open(project.githubUrl, '_blank');
-                }}
-                className="p-2 bg-gray-700/70 rounded-lg hover:bg-gray-600 transition-colors"
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <Github className="w-4 h-4 text-white" />
-              </motion.button>
-              {project.liveUrl && (
-                <motion.button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    window.open(project.liveUrl, '_blank');
-                  }}
-                  className="p-2 bg-blue-600 rounded-lg hover:bg-blue-500 transition-colors"
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  <ExternalLink className="w-4 h-4 text-white" />
-                </motion.button>
-              )}
-              {project.demoUrl && (
-                <motion.button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    window.open(project.demoUrl, '_blank');
-                  }}
-                  className="p-2 bg-green-600 rounded-lg hover:bg-green-500 transition-colors"
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  <Play className="w-4 h-4 text-white" />
-                </motion.button>
-              )}
-            </div>
-          </div>
-          <div className="mt-3 text-xs text-gray-500 flex items-center justify-between">
-            <div className="flex items-center">
-              <Calendar className="w-3 h-3 mr-1" />
-              Atualizado em {project.updated}
-            </div>
-            <motion.div 
-              className="flex items-center text-blue-400 font-medium"
-              whileHover={{ scale: 1.05 }}
-            >
-              <Eye className="w-3 h-3 mr-1" />
-              Ver detalhes
-            </motion.div>
-          </div>
-        </div>
-        <AnimatePresence>
-          {isHovered && (
+        {/* angled red corner accent */}
+        <div className="absolute -top-2 -left-2 w-10 h-10 bg-p5-red p5-clip-tag pointer-events-none z-10" />
+
+        <div className="relative bg-p5-ink p5-clip overflow-hidden">
+          {/* top stripe */}
+          <div className={`h-1.5 w-full bg-gradient-to-r ${project.color} relative overflow-hidden`}>
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-purple-500/10 to-pink-500/10 pointer-events-none"
+              className="absolute inset-0 bg-white/30"
+              animate={{ x: isHovered ? ['-120%', '120%'] : '-120%' }}
+              transition={{ duration: 0.7, ease: 'easeInOut' }}
             />
-          )}
-        </AnimatePresence>
-        <AnimatePresence>
-          {isHovered && (
-            <>
-              {[...Array(6)].map((_, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ 
-                    opacity: 0, 
-                    scale: 0,
-                    x: mousePosition.x,
-                    y: mousePosition.y
-                  }}
-                  animate={{ 
-                    opacity: [0, 1, 0], 
-                    scale: [0, 1, 0],
-                    x: mousePosition.x + (Math.random() - 0.5) * 100,
-                    y: mousePosition.y + (Math.random() - 0.5) * 100
-                  }}
-                  transition={{
-                    duration: 1,
-                    delay: i * 0.1,
-                    ease: "easeOut"
-                  }}
-                  className="absolute w-1 h-1 bg-blue-400 rounded-full pointer-events-none"
-                />
+          </div>
+
+          <div className="p-6">
+            <div className="flex justify-between items-start mb-3 gap-3">
+              <div>
+                <span
+                  className="font-display text-2xl md:text-[1.7rem] leading-none tracking-wide text-p5-white glitch-hover"
+                  data-text={project.name}
+                >
+                  {project.name}
+                </span>
+                <div className="flex items-center gap-2 mt-2">
+                  <span className={`w-2 h-2 ${statusDot[project.status]}`} />
+                  <span className="font-accent text-xs uppercase tracking-wider text-p5-gray">
+                    {statusLabel[project.status]}
+                  </span>
+                  {project.isPrivate && (
+                    <span className="flex items-center gap-1 text-p5-gray/80 text-xs font-accent uppercase tracking-wider">
+                      <Lock className="w-3 h-3" /> Privado
+                    </span>
+                  )}
+                </div>
+              </div>
+              <span className="shrink-0 font-accent uppercase text-xs tracking-wider bg-p5-red text-p5-white px-3 py-1 p5-clip-tag">
+                {project.category}
+              </span>
+            </div>
+
+            <p className="text-p5-cream/80 text-sm leading-relaxed mb-4 line-clamp-3 font-body">
+              {project.description}
+            </p>
+
+            <div className="flex flex-wrap gap-2 mb-4">
+              {project.techStack.slice(0, 4).map((tech) => (
+                <span
+                  key={tech.name}
+                  className="font-accent text-xs uppercase tracking-wide px-2 py-1 border border-white/15 text-p5-cream/90"
+                >
+                  {tech.icon} {tech.name}
+                </span>
               ))}
-            </>
-          )}
-        </AnimatePresence>
-      </animated.div>
+              {project.techStack.length > 4 && (
+                <span className="font-accent text-xs uppercase px-2 py-1 text-p5-gray">
+                  +{project.techStack.length - 4}
+                </span>
+              )}
+            </div>
+
+            <div className="flex justify-between items-center pt-4 border-t border-white/10">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center text-p5-gray text-xs font-accent uppercase tracking-wide">
+                  <span
+                    className={`w-2.5 h-2.5 mr-2 ${
+                      project.language === 'TypeScript'
+                        ? 'bg-blue-500'
+                        : project.language === 'JavaScript'
+                        ? 'bg-yellow-400'
+                        : project.language === 'C#'
+                        ? 'bg-purple-500'
+                        : 'bg-p5-gray'
+                    }`}
+                  />
+                  {project.language}
+                </div>
+                {(project.stars > 0 || project.forks > 0) && (
+                  <div className="flex items-center gap-3 text-p5-gray text-xs">
+                    {project.stars > 0 && (
+                      <span className="flex items-center gap-1">
+                        <Star className="w-3.5 h-3.5 text-yellow-400" /> {project.stars}
+                      </span>
+                    )}
+                    {project.forks > 0 && (
+                      <span className="flex items-center gap-1">
+                        <GitFork className="w-3.5 h-3.5" /> {project.forks}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {!project.isPrivate && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      window.open(project.githubUrl, '_blank');
+                    }}
+                    className="p-2 bg-white/5 hover:bg-p5-red transition-colors"
+                    aria-label="Ver código no GitHub"
+                  >
+                    <Github className="w-4 h-4 text-white" />
+                  </button>
+                )}
+                {project.liveUrl && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      window.open(project.liveUrl, '_blank');
+                    }}
+                    className="p-2 bg-p5-red hover:bg-p5-red-bright transition-colors"
+                    aria-label="Ver demo ao vivo"
+                  >
+                    <ExternalLink className="w-4 h-4 text-white" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-3 text-xs text-p5-gray flex items-center justify-between font-accent uppercase tracking-wide">
+              <span className="flex items-center">
+                <Calendar className="w-3 h-3 mr-1" /> {project.updated}
+              </span>
+              <span className="flex items-center gap-2">
+                <Clock className="w-3 h-3" /> {project.timeline}
+              </span>
+            </div>
+
+            <div className="mt-3 flex items-center gap-1 text-p5-red-bright font-display text-sm tracking-wide">
+              <Eye className="w-3.5 h-3.5" /> VER DOSSIÊ COMPLETO
+            </div>
+          </div>
+
+          <AnimatePresence>
+            {isHovered && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 p5-halftone opacity-[0.06] pointer-events-none"
+              />
+            )}
+          </AnimatePresence>
+        </div>
+      </motion.div>
     </motion.div>
-    );
+  );
 };
 
 export default ProjectCard;

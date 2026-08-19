@@ -2,33 +2,177 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
+:root {
+  --p5-red: #e0111a;
+  --p5-red-bright: #ff1f2e;
+  --p5-black: #0a0908;
 }
 
-::-webkit-scrollbar-track {
-  background: #1f2937;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #4b5563;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #6b7280;
-}
-
-/* Smooth scrolling */
 html {
   scroll-behavior: smooth;
 }
 
-/* Line clamp utility */
+body {
+  background-color: var(--p5-black);
+  font-family: 'Inter', sans-serif;
+}
+
+/* Custom scrollbar — red on black */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0908;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--p5-red);
+  border-radius: 0;
+  border: 2px solid #0a0908;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--p5-red-bright);
+}
+
 .line-clamp-3 {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* ---------- Persona 5 design system utilities ---------- */
+
+.font-display {
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.font-accent {
+  font-family: 'Barlow Condensed', sans-serif;
+}
+
+/* Diagonal panel cuts, angled left-to-right and right-to-left */
+.p5-clip {
+  clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
+}
+.p5-clip-r {
+  clip-path: polygon(0 0, 97% 0, 100% 100%, 3% 100%);
+}
+.p5-clip-tag {
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 0% 100%);
+}
+.p5-clip-btn {
+  clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+}
+
+/* Halftone dot texture overlay */
+.p5-halftone {
+  background-image: radial-gradient(circle, rgba(224, 17, 26, 0.5) 1.4px, transparent 1.4px);
+  background-size: 9px 9px;
+}
+.p5-halftone-black {
+  background-image: radial-gradient(circle, rgba(10, 9, 8, 0.9) 1.4px, transparent 1.4px);
+  background-size: 8px 8px;
+}
+
+/* Fine grid texture for section backgrounds */
+.p5-grid-bg {
+  background-image:
+    linear-gradient(rgba(245, 242, 234, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245, 242, 234, 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Red diagonal stripe strip (used behind headings) */
+.p5-stripes {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--p5-red),
+    var(--p5-red) 10px,
+    #0a0908 10px,
+    #0a0908 20px
+  );
+}
+
+/* Glitch hover text */
+.glitch-hover {
+  position: relative;
+  display: inline-block;
+}
+.glitch-hover:hover {
+  animation: p5-glitch-shake 0.28s steps(2, end) 1;
+}
+.glitch-hover::before,
+.glitch-hover::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.glitch-hover:hover::before {
+  color: var(--p5-red-bright);
+  opacity: 0.9;
+  animation: p5-glitch-1 0.35s steps(2, end) 1;
+}
+.glitch-hover:hover::after {
+  color: #1cfeff;
+  opacity: 0.85;
+  animation: p5-glitch-2 0.35s steps(2, end) 1;
+}
+
+@keyframes p5-glitch-shake {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-1px, 1px); }
+  50% { transform: translate(1px, -1px); }
+  75% { transform: translate(-1px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes p5-glitch-1 {
+  0% { clip-path: inset(0 0 85% 0); transform: translate(-2px, 0); }
+  50% { clip-path: inset(40% 0 40% 0); transform: translate(2px, 0); }
+  100% { clip-path: inset(85% 0 0 0); transform: translate(-1px, 0); }
+}
+@keyframes p5-glitch-2 {
+  0% { clip-path: inset(85% 0 0 0); transform: translate(2px, 0); }
+  50% { clip-path: inset(30% 0 50% 0); transform: translate(-2px, 0); }
+  100% { clip-path: inset(0 0 85% 0); transform: translate(1px, 0); }
+}
+
+/* Scanline overlay */
+.p5-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.15) 0px,
+    rgba(0, 0, 0, 0.15) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Ragged torn edge divider */
+.p5-torn {
+  clip-path: polygon(
+    0% 0%, 4% 40%, 0% 60%, 6% 100%, 100% 100%, 96% 60%, 100% 45%, 94% 0%
+  );
+}
+
+.p5-outline-text {
+  -webkit-text-stroke: 1.5px var(--p5-red);
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glitch-hover:hover,
+  .glitch-hover:hover::before,
+  .glitch-hover:hover::after {
+    animation: none !important;
+  }
 }

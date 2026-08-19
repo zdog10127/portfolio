@@ -1,24 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
-import { 
-  Github, 
-  ExternalLink, 
-  Filter, 
-  List,
-  Search,
-  ChevronDown,
-  Sparkles,
-  Code,
-  Database,
-  Globe,
-  Smartphone,
-  LayoutGrid
-} from 'lucide-react';
+import { Github, ExternalLink, Search, ChevronDown, LayoutGrid, List, Lock } from 'lucide-react';
 import ProjectCard from '../projects/ProjectCard';
 import ProjectModal from '../projects/ProjectModal';
 import { Project } from '../../types/project';
 import { projectsData, getFeaturedProjects } from '../../data/projects';
+import SlashTitle from '../ui/SlashTitle';
+import BrushStroke from '../ui/BrushStroke';
 
 const ProjectsSection: React.FC = () => {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -29,18 +18,15 @@ const ProjectsSection: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<'updated' | 'stars' | 'name'>('updated');
   const [featuredIndex, setFeaturedIndex] = useState(0);
-  
-  const { ref, inView } = useInView({
-    threshold: 0.1,
-    triggerOnce: true
-  });
+
+  const { ref, inView } = useInView({ threshold: 0.05, triggerOnce: true });
 
   const featuredProjects = getFeaturedProjects();
 
   useEffect(() => {
     const interval = setInterval(() => {
       setFeaturedIndex((prev) => (prev + 1) % featuredProjects.length);
-    }, 5000);
+    }, 5500);
     return () => clearInterval(interval);
   }, [featuredProjects.length]);
 
@@ -48,20 +34,19 @@ const ProjectsSection: React.FC = () => {
     let filtered = projectsData;
 
     if (selectedCategory !== 'all') {
-      filtered = filtered.filter(project => 
-        project.category.toLowerCase() === selectedCategory.toLowerCase()
-      );
+      filtered = filtered.filter((project) => project.category.toLowerCase() === selectedCategory.toLowerCase());
     }
 
     if (searchTerm) {
-      filtered = filtered.filter(project =>
-        project.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        project.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        project.topics.some(topic => topic.toLowerCase().includes(searchTerm.toLowerCase()))
+      filtered = filtered.filter(
+        (project) =>
+          project.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          project.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          project.topics.some((topic) => topic.toLowerCase().includes(searchTerm.toLowerCase()))
       );
     }
 
-    filtered.sort((a, b) => {
+    filtered = [...filtered].sort((a, b) => {
       switch (sortBy) {
         case 'stars':
           return b.stars - a.stars;
@@ -86,291 +71,223 @@ const ProjectsSection: React.FC = () => {
     setTimeout(() => setSelectedProject(null), 300);
   };
 
+  const categoryOrder = ['Full Stack', 'Backend', 'Frontend', 'Mobile', 'Game Dev', 'Social Impact'];
+  const uniqueCategories = Array.from(new Set(projectsData.map((p) => p.category))).sort(
+    (a, b) => categoryOrder.indexOf(a) - categoryOrder.indexOf(b)
+  );
   const categories = [
-    { key: 'all', label: 'Todos', icon: '', count: projectsData.length },
-    { key: 'frontend', label: 'Frontend', icon: Globe, count: projectsData.filter(p => p.category === 'Frontend').length },
-    { key: 'backend', label: 'Backend', icon: Database, count: projectsData.filter(p => p.category === 'Backend').length },
-    { key: 'full stack', label: 'Full Stack', icon: Code, count: projectsData.filter(p => p.category === 'Full Stack').length },
-    { key: 'social impact', label: 'Social Impact', icon: Smartphone, count: projectsData.filter(p => p.category === 'Social Impact').length }
+    { key: 'all', label: 'Todos', count: projectsData.length },
+    ...uniqueCategories.map((cat) => ({
+      key: cat.toLowerCase(),
+      label: cat,
+      count: projectsData.filter((p) => p.category === cat).length,
+    })),
   ];
 
   const containerVariants = {
     hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-        delayChildren: 0.2
-      }
-    }
+    visible: { opacity: 1, transition: { staggerChildren: 0.08, delayChildren: 0.1 } },
+  };
+  const itemVariants = {
+    hidden: { opacity: 0, y: 16 },
+    visible: { opacity: 1, y: 0, transition: { type: 'spring' as const, stiffness: 100 } },
   };
 
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        type: "spring",
-        stiffness: 100
-      }
-    }
-  };
+  const active = featuredProjects[featuredIndex];
 
   return (
-    <section id="projects" className="py-20 px-4 relative">
+    <section id="projects" className="py-24 px-4 relative p5-grid-bg">
       <div className="max-w-7xl mx-auto" ref={ref}>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
+          transition={{ duration: 0.5 }}
+          className="mb-14"
         >
-          <h2 className="text-4xl md:text-5xl font-bold mb-6 bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
-            Projetos em Destaque
-          </h2>
-          <p className="text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
-            Uma coleção dos meus trabalhos mais significativos, mostrando evolução técnica e criatividade
+          <div className="flex items-center gap-3 mb-3">
+            <BrushStroke className="w-14 h-3" />
+            <span className="font-accent uppercase tracking-[0.3em] text-p5-red-bright text-sm">Portfolio</span>
+          </div>
+          <SlashTitle text="PROJETOS" />
+          <p className="text-p5-cream/70 mt-4 max-w-2xl font-body">
+            Uma coleção dos meus trabalhos — do que está em produção agora ao que já ficou pra trás.
           </p>
         </motion.div>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={inView ? { opacity: 1, scale: 1 } : {}}
-          transition={{ duration: 0.8, delay: 0.2 }}
-          className="mb-16 bg-gray-800/40 backdrop-blur-sm rounded-2xl p-8 border border-gray-700/50 relative overflow-hidden"
-        >
-          <div className="absolute inset-0 opacity-5">
-            <div className="absolute inset-0" style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
-            }} />
-          </div>
-          <div className="relative">
-            <div className="text-center mb-8">
-              <h3 className="text-2xl font-bold text-white mb-2 flex items-center justify-center">
-                <Sparkles className="w-6 h-6 mr-2 text-yellow-400" />
-                Projeto em Destaque
-              </h3>
-              <div className="flex justify-center space-x-2">
+
+        {/* Featured spotlight — dossier style */}
+        {active && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.97 }}
+            animate={inView ? { opacity: 1, scale: 1 } : {}}
+            transition={{ duration: 0.6, delay: 0.15 }}
+            className="mb-16 relative bg-p5-panel border border-white/10 p5-clip overflow-hidden"
+          >
+            <div className="absolute top-0 left-0 bg-p5-red text-white font-accent uppercase text-xs tracking-widest px-4 py-1.5 p5-clip-tag z-10">
+              Em destaque
+            </div>
+            <div className="p-8 pt-14">
+              <div className="flex justify-center gap-2 mb-8">
                 {featuredProjects.map((_, index) => (
-                  <motion.button
+                  <button
                     key={index}
                     onClick={() => setFeaturedIndex(index)}
-                    className={`w-3 h-3 rounded-full transition-all duration-300 ${
-                      index === featuredIndex 
-                        ? 'bg-blue-400 scale-110' 
-                        : 'bg-gray-600 hover:bg-gray-500'
+                    className={`h-1.5 transition-all duration-300 ${
+                      index === featuredIndex ? 'w-8 bg-p5-red' : 'w-4 bg-white/20 hover:bg-white/40'
                     }`}
-                    whileHover={{ scale: 1.2 }}
-                    whileTap={{ scale: 0.9 }}
+                    aria-label={`Ver destaque ${index + 1}`}
                   />
                 ))}
               </div>
-            </div>
-            <div className="overflow-hidden rounded-xl">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={featuredIndex}
-                  initial={{ x: 300, opacity: 0 }}
+                  initial={{ x: 40, opacity: 0 }}
                   animate={{ x: 0, opacity: 1 }}
-                  exit={{ x: -300, opacity: 0 }}
-                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                  className="grid md:grid-cols-2 gap-8 items-center"
+                  exit={{ x: -40, opacity: 0 }}
+                  transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+                  className="grid md:grid-cols-2 gap-10 items-center"
                 >
-                  <div className="space-y-6">
-                    <div>
-                      <div className={`h-2 w-20 rounded-xl bg-gradient-to-r ${featuredProjects[featuredIndex].color} mb-4`} />
-                      <div className="flex items-center space-x-3 mb-3">
-                        <h4 className="text-3xl font-bold text-white">
-                          {featuredProjects[featuredIndex].name}
-                        </h4>
-                        <span className="px-3 py-1 bg-gray-700/50 text-gray-300 rounded-lg text-sm">
-                          {featuredProjects[featuredIndex].category}
+                  <div>
+                    <div className={`h-1.5 w-16 bg-gradient-to-r ${active.color} mb-4`} />
+                    <div className="flex items-center flex-wrap gap-3 mb-3">
+                      <h3 className="font-display text-4xl text-p5-white tracking-wide">{active.name}</h3>
+                      <span className="px-3 py-1 bg-white/10 text-p5-cream font-accent uppercase text-xs tracking-wide">
+                        {active.category}
+                      </span>
+                      {active.isPrivate && (
+                        <span className="flex items-center gap-1 text-p5-gray text-xs font-accent uppercase tracking-wide">
+                          <Lock className="w-3 h-3" /> Privado
                         </span>
-                      </div>
-                      <p className="text-xl text-gray-300 leading-relaxed mb-6">
-                        {featuredProjects[featuredIndex].detailedDescription}
-                      </p>
+                      )}
                     </div>
-                    <div className="flex flex-wrap gap-3">
-                      {featuredProjects[featuredIndex].techStack.slice(0, 5).map((tech) => (
-                        <motion.span
+                    <p className="text-p5-cream/80 leading-relaxed mb-6 font-body">{active.detailedDescription}</p>
+                    <div className="flex flex-wrap gap-2 mb-6">
+                      {active.techStack.slice(0, 5).map((tech) => (
+                        <span
                           key={tech.name}
-                          className="px-4 py-2 bg-gray-700/70 text-gray-300 rounded-full text-sm font-medium border border-gray-600/30"
-                          whileHover={{ 
-                            scale: 1.05, 
-                            backgroundColor: tech.color + '20',
-                            borderColor: tech.color + '40' 
-                          }}
+                          className="px-3 py-1.5 border border-white/15 text-p5-cream/90 font-accent text-xs uppercase tracking-wide"
                         >
-                          <span className="mr-1">{tech.icon}</span>
-                          {tech.name}
-                        </motion.span>
+                          {tech.icon} {tech.name}
+                        </span>
                       ))}
                     </div>
-                    <div className="flex space-x-4">
-                      <motion.button
-                        onClick={() => handleOpenModal(featuredProjects[featuredIndex])}
-                        className="flex items-center space-x-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 px-6 py-3 rounded-lg transition-all duration-300"
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
+                    <div className="flex flex-wrap gap-3">
+                      <button
+                        onClick={() => handleOpenModal(active)}
+                        className="bg-p5-red hover:bg-p5-red-bright px-6 py-3 text-white font-accent uppercase tracking-wider text-sm transition-colors p5-clip-btn"
                       >
-                        <span>Ver Detalhes</span>
-                      </motion.button>
-                      <motion.a
-                        href={featuredProjects[featuredIndex].githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center space-x-2 bg-gray-700 hover:bg-gray-600 px-6 py-3 rounded-lg transition-colors"
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                      >
-                        <Github className="w-5 h-5" />
-                        <span>Código</span>
-                      </motion.a>
-                      {featuredProjects[featuredIndex].liveUrl && (
-                        <motion.a
-                          href={featuredProjects[featuredIndex].liveUrl}
+                        Ver Dossiê
+                      </button>
+                      {!active.isPrivate && (
+                        <a
+                          href={active.githubUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center space-x-2 bg-green-600 hover:bg-green-500 px-6 py-3 rounded-lg transition-colors"
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
+                          className="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-6 py-3 text-white font-accent uppercase tracking-wider text-sm transition-colors"
                         >
-                          <ExternalLink className="w-5 h-5" />
-                          <span>Demo</span>
-                        </motion.a>
+                          <Github className="w-4 h-4" /> Código
+                        </a>
+                      )}
+                      {active.liveUrl && (
+                        <a
+                          href={active.liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-6 py-3 text-white font-accent uppercase tracking-wider text-sm transition-colors"
+                        >
+                          <ExternalLink className="w-4 h-4" /> Demo
+                        </a>
                       )}
                     </div>
                   </div>
-                  <div className="relative">
-                    <motion.div
-                      className={`w-full h-80 rounded-xl bg-gradient-to-br ${featuredProjects[featuredIndex].color} opacity-20 flex items-center justify-center relative overflow-hidden`}
-                      whileHover={{ scale: 1.02 }}
-                    >
-                      <div className="text-center">
-                        <Code className="w-20 h-20 text-white/60 mx-auto mb-4" />
-                        <div className="text-white/80 font-semibold text-2xl">
-                          {featuredProjects[featuredIndex].language}
-                        </div>
-                        <div className="text-white/60 text-sm mt-2">
-                          {featuredProjects[featuredIndex].timeline}
-                        </div>
-                      </div>
-                      {[...Array(8)].map((_, i) => (
-                        <motion.div
-                          key={i}
-                          className="absolute w-2 h-2 bg-white/40 rounded-full"
-                          animate={{
-                            x: [0, Math.random() * 200 - 100],
-                            y: [0, Math.random() * 200 - 100],
-                            opacity: [0, 1, 0]
-                          }}
-                          transition={{
-                            duration: 3,
-                            repeat: Infinity,
-                            delay: i * 0.5,
-                            ease: "easeInOut"
-                          }}
-                          style={{
-                            left: '50%',
-                            top: '50%'
-                          }}
-                        />
-                      ))}
-                    </motion.div>
+                  <div className={`relative h-72 md:h-80 bg-gradient-to-br ${active.color} p5-halftone-black overflow-hidden`}>
+                    <div className="absolute inset-0 bg-black/55" />
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+                      <span className="font-display text-6xl text-white/90">{active.language}</span>
+                      <span className="font-accent uppercase tracking-widest text-sm text-white/70 mt-3">
+                        {active.timeline}
+                      </span>
+                    </div>
                   </div>
                 </motion.div>
               </AnimatePresence>
             </div>
-          </div>
-        </motion.div>
+          </motion.div>
+        )}
+
+        {/* Filters */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, delay: 0.4 }}
-          className="mb-8 space-y-4"
+          transition={{ duration: 0.5, delay: 0.25 }}
+          className="mb-10 space-y-5"
         >
-          <div className="flex flex-col lg:flex-row gap-4 items-center justify-between">
-            <div className="flex-1 max-w-md">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Buscar projetos..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 bg-gray-800/60 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 transition-colors"
-                />
-              </div>
+          <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between">
+            <div className="flex-1 max-w-md relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-p5-gray" />
+              <input
+                type="text"
+                placeholder="Buscar projetos..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 bg-p5-panel border border-white/15 text-white placeholder-p5-gray focus:outline-none focus:border-p5-red transition-colors font-body"
+              />
             </div>
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center gap-3">
               <div className="relative">
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
-                  className="appearance-none bg-gray-800/60 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors cursor-pointer"
+                  className="appearance-none bg-p5-panel border border-white/15 px-4 py-3 pr-9 text-white focus:outline-none focus:border-p5-red transition-colors cursor-pointer font-accent uppercase text-xs tracking-wider"
                 >
                   <option value="updated">Mais Recente</option>
                   <option value="stars">Mais Estrelas</option>
                   <option value="name">Nome A-Z</option>
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-p5-gray pointer-events-none" />
               </div>
-              <div className="flex bg-gray-800/60 rounded-lg p-1 border border-gray-700">
-                <motion.button
+              <div className="flex bg-p5-panel border border-white/15">
+                <button
                   onClick={() => setViewMode('grid')}
-                  className={`p-2 rounded-md transition-colors ${
-                    viewMode === 'grid' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'
-                  }`}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
+                  className={`p-3 transition-colors ${viewMode === 'grid' ? 'bg-p5-red text-white' : 'text-p5-gray hover:text-white'}`}
+                  aria-label="Grade"
                 >
-                  <LayoutGrid className="w-5 h-5" />
-                </motion.button>
-                <motion.button
+                  <LayoutGrid className="w-4 h-4" />
+                </button>
+                <button
                   onClick={() => setViewMode('list')}
-                  className={`p-2 rounded-md transition-colors ${
-                    viewMode === 'list' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'
-                  }`}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
+                  className={`p-3 transition-colors ${viewMode === 'list' ? 'bg-p5-red text-white' : 'text-p5-gray hover:text-white'}`}
+                  aria-label="Lista"
                 >
-                  <List className="w-5 h-5" />
-                </motion.button>
+                  <List className="w-4 h-4" />
+                </button>
               </div>
             </div>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2">
             {categories.map((category) => (
-              <motion.button
+              <button
                 key={category.key}
                 onClick={() => setSelectedCategory(category.key)}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-lg border transition-all duration-300 ${
+                className={`flex items-center gap-2 px-4 py-2 border font-accent uppercase text-xs tracking-wider transition-colors ${
                   selectedCategory === category.key
-                    ? 'bg-blue-600 border-blue-500 text-white'
-                    : 'bg-gray-800/60 border-gray-700 text-gray-300 hover:border-gray-600 hover:bg-gray-700/60'
+                    ? 'bg-p5-red border-p5-red text-white'
+                    : 'bg-transparent border-white/15 text-p5-cream/80 hover:border-white/40'
                 }`}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
               >
-                <category.icon className="w-4 h-4" />
-                <span className="font-medium">{category.label}</span>
-                <span className="text-xs bg-gray-700 px-2 py-1 rounded-full">
-                  {category.count}
-                </span>
-              </motion.button>
+                {category.label}
+                <span className="text-[10px] bg-black/30 px-1.5 py-0.5">{category.count}</span>
+              </button>
             ))}
           </div>
         </motion.div>
+
+        {/* Grid */}
         <motion.div
           variants={containerVariants}
           initial="hidden"
-          animate={inView ? "visible" : "hidden"}
-          className={`${
-            viewMode === 'grid' 
-              ? 'grid md:grid-cols-2 lg:grid-cols-3 gap-8' 
-              : 'space-y-6'
-          }`}
+          animate={inView ? 'visible' : 'hidden'}
+          className={viewMode === 'grid' ? 'grid md:grid-cols-2 lg:grid-cols-3 gap-8' : 'space-y-6'}
         >
           <AnimatePresence mode="wait">
             {filteredProjects.map((project, index) => (
@@ -378,67 +295,58 @@ const ProjectsSection: React.FC = () => {
                 key={project.id}
                 variants={itemVariants}
                 layout
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.94 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.3 }}
+                exit={{ opacity: 0, scale: 0.94 }}
+                transition={{ duration: 0.25 }}
               >
-                <ProjectCard
-                  project={project}
-                  index={index}
-                  onOpenModal={handleOpenModal}
-                  delay={0.1}
-                />
+                <ProjectCard project={project} index={index} onOpenModal={handleOpenModal} delay={0.05} />
               </motion.div>
             ))}
           </AnimatePresence>
         </motion.div>
+
         {filteredProjects.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center py-16"
-          >
-            <div className="text-gray-400 text-lg mb-4">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center py-16">
+            <div className="text-p5-gray mb-4 font-accent uppercase tracking-wider">
               Nenhum projeto encontrado com os filtros selecionados
             </div>
-            <motion.button
+            <button
               onClick={() => {
                 setSearchTerm('');
                 setSelectedCategory('all');
               }}
-              className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              className="px-6 py-3 bg-p5-red hover:bg-p5-red-bright text-white font-accent uppercase tracking-wider text-sm transition-colors"
             >
               Limpar Filtros
-            </motion.button>
+            </button>
           </motion.div>
         )}
+
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, delay: 0.8 }}
+          transition={{ duration: 0.5, delay: 0.5 }}
           className="text-center mt-16"
         >
-          <motion.a 
+          <a
             href="https://github.com/zdog10127?tab=repositories"
             target="_blank"
-            rel="noopener noreferrer" 
-            className="group inline-flex items-center space-x-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 px-8 py-4 rounded-xl transition-all duration-300 text-white font-semibold text-lg"
-            whileHover={{ scale: 1.05, y: -2 }}
-            whileTap={{ scale: 0.95 }}
+            rel="noopener noreferrer"
+            className="group inline-flex items-center gap-3 bg-p5-red hover:bg-p5-red-bright px-8 py-4 text-white font-accent uppercase tracking-widest text-sm transition-colors p5-clip-btn"
           >
-            <Github className="w-6 h-6 group-hover:rotate-12 transition-transform" />
-            <span>Explorar Todos os Projetos no GitHub</span>
-            <ExternalLink className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-          </motion.a>
+            <Github className="w-5 h-5 group-hover:rotate-12 transition-transform" />
+            <span>Explorar todos os projetos no GitHub</span>
+            <ExternalLink className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </a>
         </motion.div>
       </div>
+
       <ProjectModal
         project={selectedProject}
         isOpen={isModalOpen}
         onClose={handleCloseModal}
+        onNavigate={(p) => setSelectedProject(p)}
       />
     </section>
   );
